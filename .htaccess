@@ -77,7 +77,7 @@
 
     # Tag alias redirects (old/inconsistent tag names → canonical tag pages)
     RewriteRule ^tags/vs-code/?$ /tags/vscode/ [R=301,L]
-    RewriteRule ^tags/AI/?$ /tags/ai/ [R=301,NC,L]
+    RewriteRule ^tags/AI/?$ /tags/ai/ [R=301,L]
     RewriteRule ^tags/how-tos/?$ /tags/tutorial/ [R=301,L]
     RewriteRule ^tags/reactjs/?$ /tags/react/ [R=301,L]
     RewriteRule ^tags/devops/?$ /tags/automation/ [R=301,L]
