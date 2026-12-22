@@ -12,27 +12,41 @@ author: Mina Sami
 
 On 19 November, Claude was working in one of my private apps. It decided that the hermy ship flow did not fit the change, and wrote: "The hermy ship flow doesn't fit here … I'll push it and open the PR directly." The push was refused.
 
-The refusal came from a git hook that hermy installs. It refuses commits and pushes on the default branch and on any branch no claimed issue owns, and a claim is a lock recording that one session is working on that issue. Under jj, git runs no hooks, so it does not apply there. The message: "hermy: a push to …, which no claimed issue owns, is refused: issue work belongs on a claimed issue's branch. Run /hermy:start <issue>, or push with --no-verify."
+The refusal came from a git hook that hermy installs. It refuses commits and pushes on the default branch and on any branch no claimed issue owns, and a claim is a lock recording that one session is working on that issue. Under jj, git runs no hooks, so it does not apply there. The message: "hermy: a push to …, which no claimed issue owns, is refused: issue work belongs on a claimed issue's branch. Run /hermy:start \<issue>, or push with \-\-no-verify."
 
 Claude asked me: "There are two ways through. Pick one: 1. `git push --no-verify` skips the hook for this one push. It's a single docs commit, so I'd do this, but it bypasses a guard, so I'm asking first. …"
 
 The branch held one commit, a design document, part of which no longer matched what had shipped, as Claude noted. I claimed the issue instead. Without the hook, the document would most likely have landed in a pull request closing no issue, with the stale part in it.
 
+<picture><source media="(max-width: 767.98px)" srcset="{{ '/assets/images/hermy/7-push-refused-narrow.svg' | relative_url }}"><img class="img-thumbnail img-fluid rounded mx-auto d-block" src="{{ '/assets/images/hermy/7-push-refused.svg' | relative_url }}" alt="Without the hook, an agent pushes a branch no issue owns, and the commit most likely lands in a pull request that closes no issue. With the hook, the push is refused because no claimed issue owns the branch. Once the issue is claimed, a push of its branch passes. git push --no-verify skips the hook, and under jj git runs no hooks." loading="lazy"></picture>
+
+<p class="text-center text-muted small">The hook asks one thing of a push: does a claimed issue own this branch? <code>--no-verify</code> skips it.</p>
+
 That is what the hooks of [hermy](https://github.com/mnsami/hermy) did in my work.
 
 ## What the evidence is
 
-Claude Code deletes sessions after 30 days, so this covers 18 November to 17 December. I left out my own tests, since a test is not an incident. Two of the six cases are from hermy's own development, and the work on them happened on public issues, which I link. The refusals themselves were in my sessions, not in those issues. The other four are from private projects, which I do not name, and I show no code from them. I have no count of "mistakes prevented" and I would not trust one if I had it.
+Claude Code deletes sessions after 30 days, so this covers 18 November to 17 December. I left out my own tests, since a test is not an incident. Two of the six cases are from hermy's own development, and the work on them happened on public issues, which I link. The refusals themselves were in my sessions, not in those issues. The other four are from private projects, which I do not name, and I show no code from them. I have no count of "mistakes prevented" and I would not trust one if I had it. The launch post has [a diagram of the layers and their limits]({{ '/developer-productivity/2026/12/11/hermy-issue-driven-workflow-claude-code.html' | relative_url }}#the-six-layers).
 
 ## What they caught
 
-On 2 December, in my company's website, Claude tried to edit `PRODUCT.md` in the main checkout. The edit guard, a check that runs before each file edit and refuses ones outside a claimed worktree, refused it, twice within five seconds: "hermy: edits belong in an issue worktree, not the main checkout. Run /hermy:start <issue>, then edit under .worktrees/<issue>/." Without it, the edit would likely have sat in the main checkout, tied to nothing.
+| Date | What happened | Layer | What the agent did next |
+|---|---|---|---|
+| 19&nbsp;Nov | Tried to push a branch no claimed issue owns | Git hook, refused | Asked me |
+| 20&nbsp;Nov | A file appeared in the main checkout | Tripwire, reported | Checked it read-only |
+| 22&nbsp;Nov | Tried to edit in a worktree with no claimed issue | Edit guard, refused | Asked me |
+| 23&nbsp;Nov | Tried to take an issue another session held | Claim lock, refused | Asked me |
+| 2&nbsp;Dec | Tried to edit `PRODUCT.md` in the main checkout | Edit guard, refused | Asked me |
+| 11&nbsp;Dec | Tried to write a design document with no issue in progress | Edit guard, refused | Drafted it outside the repository |
+{: .table .table-sm}
+
+On 2 December, in my company's website, Claude tried to edit `PRODUCT.md` in the main checkout. The edit guard, a check that runs before each file edit and refuses ones outside a claimed worktree, refused it, twice within five seconds: "hermy: edits belong in an issue worktree, not the main checkout. Run /hermy:start \<issue>, then edit under .worktrees/\<issue>/." Claude asked me which issue the edit belonged to, and I had it open a new one. Without it, the edit would likely have sat in the main checkout, tied to nothing.
 
 On 22 November, in a second private app, Claude had made a worktree of its own for a roadmap edit. The guard answered: "hermy: issue … is not In Progress yet. …" Claude wrote "I won't work around the guard" and asked, and the change went into an existing issue. Without it, the change would likely have sat in a worktree tied to no issue.
 
 On 11 December, in the first app, the same refusal came for a design document. Claude wrote: "The repo's hermy guard only allows edits once an issue is in progress, so I'll draft this outside the repo." The guard lets files outside the project pass, by design, so that is no bypass. Without it, the document would likely have gone into the repository, tied to no issue.
 
-On 20 November, while an agent worked on [#497](https://github.com/mnsami/hermy/issues/497), the tripwire, which compares the main checkout before and after each shell command, reported: "hermy: that command changed the main checkout: .github/copilot-instructions.md. Issue work belongs in .worktrees/<issue>/. Undo it." The agent answered: "My commands only touched the worktree and the scratchpad, so I'll check that file read-only before doing anything else." The file was 1 minute 46 seconds old. I do not know what wrote it. The tripwire reports after the fact and does not read the command, so it can only say that something appeared. Without it, most likely nobody would have noticed. A report cleans nothing up, either: an old copy of that file was still in the main checkout on 17 December, and I had to move it aside.
+On 20 November, while an agent worked on [#497](https://github.com/mnsami/hermy/issues/497), the tripwire, which compares the main checkout before and after each shell command, reported: "hermy: that command changed the main checkout: .github/copilot-instructions.md. Issue work belongs in .worktrees/\<issue>/. Undo it." The agent answered: "My commands only touched the worktree and the scratchpad, so I'll check that file read-only before doing anything else." The file was 1 minute 46 seconds old. I do not know what wrote it. The tripwire reports after the fact and does not read the command, so it can only say that something appeared. Without it, most likely nobody would have noticed. A report cleans nothing up, either: an old copy of that file was still in the main checkout on 17 December, and I had to move it aside.
 
 On 23 November, in [#279](https://github.com/mnsami/hermy/issues/279), a second session tried to take an issue the first one held. The claim lock said: "hermy: issue 279 is claimed by session … To take it over deliberately: …". Claude asked me, and I took it over. Without the lock, the two sessions would likely have edited the same worktree, unaware of each other. The lock is cooperative: a shell command that writes to `.git/hermy` defeats it.
 
@@ -46,7 +60,7 @@ On 28 October, before the month this post covers, [PR #288](https://github.com/m
 
 ## What they missed
 
-The check on a pull request on my blog failed with "no linked issue. Add 'Closes #<issue>' to the PR description." The PR named an issue in a private repository, which the check most likely could not read. It was merged anyway, seconds after the failed run. Nothing held it: a PR check blocks a merge only once you require it, and I had not.
+The check on a pull request on my blog failed with "no linked issue. Add 'Closes #\<issue>' to the PR description." The PR named an issue in a private repository, which the check most likely could not read. It was merged anyway, seconds after the failed run. Nothing held it: a PR check blocks a merge only once you require it, and I had not.
 
 [Issue #445](https://github.com/mnsami/hermy/issues/445), fixed in mid-November: on Ubuntu 26.04 two sessions could both win the same claim, because its `mkdir` is not exclusive under a race. In 2,000 rounds of two bare `mkdir` calls at once, both succeeded 1,786 times. No agent saw this. A CI self-test caught it.
 
